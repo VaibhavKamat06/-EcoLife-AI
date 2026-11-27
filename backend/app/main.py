@@ -1,4 +1,7 @@
 import logging
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from google.genai.errors import APIError, ClientError
@@ -34,12 +37,19 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 
-@app.get("/", summary="Root status")
+
+@app.get("/", summary="EcoLife AI Website")
 def home():
+    index_file = FRONTEND_DIR / "index.html"
+
+    if index_file.exists():
+        return FileResponse(index_file)
+
     return {
         "success": True,
-        "message": "Welcome to EcoLife AI – Multilingual Sustainable Living Assistant"
+        "message": "Welcome to EcoLife AI"
     }
 
 
@@ -117,3 +127,11 @@ def chat(request: ChatRequest):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="An unexpected error occurred while processing your request."
         )
+
+# Serve the compiled React frontend
+if FRONTEND_DIR.is_dir():
+    app.mount(
+        "/",
+        StaticFiles(directory=str(FRONTEND_DIR), html=True),
+        name="frontend"
+    )
